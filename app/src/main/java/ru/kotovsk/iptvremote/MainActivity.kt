@@ -1,6 +1,8 @@
 package ru.kotovsk.iptvremote
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +12,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -23,6 +27,9 @@ class MainActivity : AccentActivity() {
 
     private var player: ExoPlayer? = null
     private var playerUrl: String? = null
+    private var retryCount = 0
+    private var retryScheduled = false
+    private var lastState = Player.STATE_IDLE
     private lateinit var api: TuyaApi
 
     private var socket: JSONObject? = null          // расширенный режим
@@ -41,6 +48,10 @@ class MainActivity : AccentActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.btnSocket).setOnClickListener { onSocketClicked() }
+        findViewById<ImageButton>(R.id.btnRefresh).setOnClickListener {
+            Toast.makeText(this, getString(R.string.toast_stream_refreshed), Toast.LENGTH_SHORT).show()
+            setupPlayer()
+        }
     }
 
     private fun setupPlayer() {
@@ -48,10 +59,43 @@ class MainActivity : AccentActivity() {
         val p = ExoPlayer.Builder(this).build()
         player = p
         findViewById<PlayerView>(R.id.playerView).player = p
+        retryCount = 0
+        retryScheduled = false
+        lastState = Player.STATE_IDLE
+        p.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                val prev = lastState
+                lastState = playbackState
+                if (playbackState == Player.STATE_READY) retryCount = 0
+                // плеер встал после успешного старта — переподключаемся
+                if (prev == Player.STATE_READY && playbackState == Player.STATE_IDLE && !retryScheduled) {
+                    scheduleRetry()
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                if (!retryScheduled) scheduleRetry()
+            }
+        })
         p.setMediaItem(MediaItem.fromUri(Prefs.videoUrl))
         p.prepare()
         p.playWhenReady = Prefs.autoStart
         playerUrl = Prefs.videoUrl
+    }
+
+    private fun scheduleRetry() {
+        val p = player ?: return
+        retryScheduled = true
+        retryCount++
+        // несколько быстрых попыток, дальше — раз в 10 секунд; максимум 10 попыток
+        val delay = if (retryCount <= 2) 2000L else 10000L
+        Handler(Looper.getMainLooper()).postDelayed({
+            retryScheduled = false
+            if (player !== p) return@postDelayed
+            p.setMediaItem(MediaItem.fromUri(Prefs.videoUrl))
+            p.prepare()
+            p.playWhenReady = true
+        }, delay)
     }
 
     override fun onResume() {

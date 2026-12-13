@@ -59,4 +59,6 @@
     <string name="tuya_simple_no_socket">Вход выполнен, но розетка не найдена</string>
     <string name="tuya_advanced_title">Расширенный режим (Access ID и Secret)</string>
     <string name="tuya_simple_checking">Подключаюсь…</string>
+    <string name="refresh_desc">Обновить поток</string>
+    <string name="toast_stream_refreshed">Обновляю поток…</string>
 </resources>
