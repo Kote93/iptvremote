@@ -102,8 +102,8 @@ object SimpleTuya {
     private suspend fun skillPost(
         headerName: String,
         namespace: String,
-        buildPayload: (JSONObject) -> JSONObject,
-        retry: Boolean = true
+        retry: Boolean = true,
+        buildPayload: (JSONObject) -> JSONObject
     ): JSONObject = withContext(Dispatchers.IO) {
         ensureLogin()
         val header = JSONObject()
@@ -121,7 +121,7 @@ object SimpleTuya {
         if (code != "SUCCESS") {
             // протухший токен — обновляем и повторяем один раз
             if (retry && refresh()) {
-                return@withContext skillPost(headerName, namespace, buildPayload, false)
+                return@withContext skillPost(headerName, namespace, false, buildPayload)
             }
             val msg = respHeader?.optString("msg", code) ?: code
             throw SimpleTuyaException(if (msg.isNotBlank()) msg else "ошибка запроса: " + code)
@@ -131,15 +131,15 @@ object SimpleTuya {
 
     /** Список устройств и сценариев аккаунта */
     suspend fun discover(): JSONArray {
-        val resp = skillPost("Discovery", "discovery") { it }
+        val resp = skillPost("Discovery", "discovery", buildPayload = { it })
         return resp.optJSONObject("payload")?.optJSONArray("devices") ?: JSONArray()
     }
 
     /** Вкл/выкл розетки или запуск сценария (для сценария devId = id сценария) */
     suspend fun control(devId: String, on: Boolean) {
-        skillPost("turnOnOff", "control") {
+        skillPost("turnOnOff", "control", buildPayload = {
             it.put("devId", devId).put("value", if (on) "1" else "0")
-        }
+        })
     }
 
     fun mapDevice(o: JSONObject): SimpleDevice {

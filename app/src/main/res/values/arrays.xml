@@ -8,4 +8,13 @@
         <item>Оранжевый</item>
         <item>Красный</item>
     </string-array>
+    <!-- Порядок должен совпадать с accent_names (0..5) -->
+    <array name="accent_styles">
+        <item>@style/ThemeOverlay.IPTVRemote</item>
+        <item>@style/ThemeOverlay.IPTVRemote.Blue</item>
+        <item>@style/ThemeOverlay.IPTVRemote.Teal</item>
+        <item>@style/ThemeOverlay.IPTVRemote.Green</item>
+        <item>@style/ThemeOverlay.IPTVRemote.Orange</item>
+        <item>@style/ThemeOverlay.IPTVRemote.Red</item>
+    </array>
 </resources>
