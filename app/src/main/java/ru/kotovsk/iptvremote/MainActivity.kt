@@ -133,10 +133,10 @@ class MainActivity : AccentActivity() {
         }, delay)
     }
 
-    /** Полноэкранный режим: системные бары скрыты, по свайпу от края появляются поверх */
+    /** Верхний статус-бар виден (как на остальных экранах), нижний навбар скрыт и появляется по свайпу */
     private fun hideSystemBars() {
         val c = WindowCompat.getInsetsController(window, window.decorView)
-        c.hide(WindowInsetsCompat.Type.systemBars())
+        c.hide(WindowInsetsCompat.Type.navigationBars())
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
