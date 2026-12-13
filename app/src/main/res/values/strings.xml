@@ -61,4 +61,5 @@
     <string name="tuya_simple_checking">Подключаюсь…</string>
     <string name="refresh_desc">Обновить поток</string>
     <string name="toast_stream_refreshed">Обновляю поток…</string>
+    <string name="socket_choose_title">Выберите розетку</string>
 </resources>

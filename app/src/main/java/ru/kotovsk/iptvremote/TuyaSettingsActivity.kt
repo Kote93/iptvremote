@@ -1,6 +1,9 @@
 package ru.kotovsk.iptvremote
 
 import android.os.Bundle
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import androidx.appcompat.app.AlertDialog
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -68,7 +71,30 @@ class TuyaSettingsActivity : AccentActivity() {
                 try {
                     simple.login()
                     val devices = simple.discoverFresh().first
-                    val socket = simple.findSocket(devices)
+                    val sockets = mutableListOf<SimpleDevice>()
+                    for (i in 0 until devices.length()) {
+                        val d = SimpleTuya.mapDevice(devices.getJSONObject(i))
+                        if (d.id.isNotBlank() && d.devType == "switch") sockets.add(d)
+                    }
+                    val socket = when {
+                        sockets.isEmpty() -> null
+                        sockets.size == 1 -> { Prefs.smSocketId = sockets[0].id; sockets[0] }
+                        else -> {
+                            val saved = Prefs.smSocketId
+                            sockets.firstOrNull { it.id == saved }
+                                ?: suspendCancellableCoroutine<SimpleDevice> { cont ->
+                                    val names = sockets.map { "${it.name} (${it.id.takeLast(6)})" }.toTypedArray()
+                                    AlertDialog.Builder(this@TuyaSettingsActivity)
+                                        .setTitle(R.string.socket_choose_title)
+                                        .setItems(names) { _, which ->
+                                            Prefs.smSocketId = sockets[which].id
+                                            cont.resume(sockets[which])
+                                        }
+                                        .setCancelable(false)
+                                        .show()
+                                }
+                        }
+                    }
                     val scenes = simple.sceneRows(devices)
                     tvSimpleResult.text = if (socket == null) {
                         getString(R.string.tuya_simple_no_socket)

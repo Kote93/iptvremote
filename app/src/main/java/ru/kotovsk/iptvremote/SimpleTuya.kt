@@ -199,13 +199,17 @@ object SimpleTuya {
     }
 
     /** Первая розетка/выключатель в списке */
-    fun findSocket(devices: JSONArray): SimpleDevice? {
+    fun findSocket(devices: JSONArray, preferredId: String = ""): SimpleDevice? {
+        var first: SimpleDevice? = null
         for (i in 0 until devices.length()) {
             val d = mapDevice(devices.getJSONObject(i))
             if (d.id.isBlank()) continue
-            if (d.devType == "switch") return d
+            if (d.devType == "switch") {
+                if (preferredId.isNotBlank() && d.id == preferredId) return d
+                if (first == null) first = d
+            }
         }
-        return null
+        return first
     }
 
     /** Сценарии из списка устройств (dev_type = "scene") */

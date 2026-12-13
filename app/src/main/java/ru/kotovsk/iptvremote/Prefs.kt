@@ -46,6 +46,10 @@ object Prefs {
         get() = sp.getString("sm_devices_cache", "")!!
         set(v) = sp.edit().putString("sm_devices_cache", v).apply()
 
+    var smSocketId: String
+        get() = sp.getString("sm_socket_id", "")!!
+        set(v) = sp.edit().putString("sm_socket_id", v).apply()
+
     var smDiscoverAt: Long
         get() = sp.getLong("sm_discover_at", 0)
         set(v) = sp.edit().putLong("sm_discover_at", v).apply()
