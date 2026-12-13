@@ -150,11 +150,6 @@ object SimpleTuya {
         return m.contains("discovery") && m.contains("seconds")
     }
 
-    /**
-     * Discovery с уважением к лимиту сервера:
-     * свежий кэш — отдаём без запроса; при отказе сервера — кэш вместо ошибки.
-     * Второй элемент пары = true, если данные только что получены с сервера.
-     */
     suspend fun discoverFresh(): Pair<JSONArray, Boolean> {
         if (cacheFresh()) {
             cachedDevices()?.let { return Pair(it, false) }
@@ -223,5 +218,20 @@ object SimpleTuya {
             if (id.isNotBlank()) out.add(SceneRow("", id, o.optString("name")))
         }
         return out
+    }
+
+    /** Записать новое состояние розетки в кэш discovery (до следующего обновления с сервера) */
+    fun updateCachedSocketState(on: Boolean) {
+        val cached = cachedDevices() ?: return
+        for (i in 0 until cached.length()) {
+            val o = cached.getJSONObject(i)
+            if (o.optString("dev_type") == "switch") {
+                val data = o.optJSONObject("data") ?: JSONObject()
+                data.put("state", on)
+                o.put("data", data)
+                Prefs.smDevicesCache = cached.toString()
+                return
+            }
+        }
     }
 }

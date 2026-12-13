@@ -141,10 +141,95 @@ class MainActivity : AccentActivity() {
         }
     }
 
+    /**
+     * Прогноз эффекта сценария по названию: true — включает розетку,
+     * false — выключает, null — не знаем. Обновляет отображение сразу,
+     * реальное состояние сервер подтвердит при следующем discovery.
+     */
+    private fun sceneEffectOn(name: String): Boolean? {
+        val n = name.lowercase()
+        return when {
+            n.contains("эфир") && n.contains("запуск") -> true
+            n.contains("эфир") && (n.contains("заверш") || n.contains("конец") ||
+                n.contains("стоп") || n.contains("выключ")) -> false
+            n.contains("запуск") -> true
+            n.contains("заверш") || n.contains("стоп") ||
+                n.contains("выключ") || n.contains("выкл") -> false
+            else -> null
+        }
+    }
+
+    /** Мгновенно обновить статусную строку, шторку и кэш после действия */
+    private fun updateSocketVisual(on: Boolean) {
+        if (simpleMode) {
+            val dev = simpleSocket
+            if (dev != null) {
+                simpleSocket = dev.copy(state = on)
+                val state = if (on) getString(R.string.socket_on) else getString(R.string.socket_off)
+                setStatus(getString(R.string.socket_status_fmt, dev.name, state))
+            }
+            SimpleTuya.updateCachedSocketState(on)
+        } else {
+            val dev = socket
+            if (dev != null) {
+                val state = if (on) getString(R.string.socket_on) else getString(R.string.socket_off)
+                setStatus(getString(R.string.socket_status_fmt, dev.optString("name"), state))
+            }
+        }
+    }
+
     private fun showSheet(scenes: List<SceneRow>) {
         val dlg = BottomSheetDialog(this)
         val view = layoutInflater.inflate(R.layout.sheet_socket, null)
         dlg.setContentView(view)
+
+        val tvName = view.findViewById<TextView>(R.id.tvSocketName)
+        val sw = view.findViewById<SwitchMaterial>(R.id.swSocket)
+        // программные обновления переключателя не должны отправлять команду
+        var suppressToggle = false
+
+        if (simpleMode) {
+            val dev = simpleSocket
+            if (dev != null) {
+                tvName.text = dev.name
+                sw.isEnabled = true
+                sw.isChecked = dev.state == true
+            } else {
+                tvName.text = getString(R.string.socket_not_found)
+                sw.isEnabled = false
+            }
+        } else {
+            val dev = socket
+            if (dev != null) {
+                tvName.text = dev.optString("name")
+                sw.isEnabled = true
+                sw.isChecked = api.socketOn(dev)
+            } else {
+                tvName.text = getString(R.string.socket_not_found)
+                sw.isEnabled = false
+            }
+        }
+
+        sw.setOnCheckedChangeListener { _, checked ->
+            if (suppressToggle) return@setOnCheckedChangeListener
+            lifecycleScope.launch {
+                try {
+                    if (simpleMode) {
+                        val d = simpleSocket ?: return@launch
+                        SimpleTuya.control(d.id, checked)
+                        updateSocketVisual(checked)
+                    } else {
+                        val d = socket ?: return@launch
+                        api.setSocket(d.optString("id"), api.socketCode(d), checked)
+                    }
+                } catch (e: Exception) {
+                    suppressToggle = true
+                    sw.isChecked = !checked
+                    suppressToggle = false
+                    Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
         val rv = view.findViewById<RecyclerView>(R.id.rvScenes)
         rv.layoutManager = LinearLayoutManager(this)
@@ -157,65 +242,19 @@ class MainActivity : AccentActivity() {
                         api.triggerScene(row.homeId, row.sceneId)
                     }
                     Toast.makeText(this@MainActivity, getString(R.string.scene_started_fmt, row.name), Toast.LENGTH_SHORT).show()
+                    sceneEffectOn(row.name)?.let { on ->
+                        suppressToggle = true
+                        sw.isChecked = on
+                        suppressToggle = false
+                        updateSocketVisual(on)
+                    }
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
         }
-
-        val tvName = view.findViewById<TextView>(R.id.tvSocketName)
-        val sw = view.findViewById<SwitchMaterial>(R.id.swSocket)
-
-        if (simpleMode) {
-            val dev = simpleSocket
-            if (dev != null) {
-                tvName.text = dev.name
-                sw.isEnabled = true
-                sw.isChecked = dev.state == true
-                sw.setOnCheckedChangeListener { _, checked ->
-                    val d = simpleSocket ?: return@setOnCheckedChangeListener
-                    lifecycleScope.launch {
-                        try {
-                            SimpleTuya.control(d.id, checked)
-                            simpleSocket = d.copy(state = checked)
-                            val state = if (checked) getString(R.string.socket_on) else getString(R.string.socket_off)
-                            setStatus(getString(R.string.socket_status_fmt, d.name, state))
-                        } catch (e: Exception) {
-                            sw.isChecked = !checked
-                            Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            } else {
-                tvName.text = getString(R.string.socket_not_found)
-                sw.isEnabled = false
-            }
-        } else {
-            val dev = socket
-            if (dev != null) {
-                val code = api.socketCode(dev)
-                tvName.text = dev.optString("name")
-                sw.isEnabled = true
-                sw.isChecked = api.socketOn(dev)
-                sw.setOnCheckedChangeListener { _, checked ->
-                    val d = socket ?: return@setOnCheckedChangeListener
-                    lifecycleScope.launch {
-                        try {
-                            api.setSocket(d.optString("id"), code, checked)
-                        } catch (e: Exception) {
-                            sw.isChecked = !checked
-                            Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            } else {
-                tvName.text = getString(R.string.socket_not_found)
-                sw.isEnabled = false
-            }
-        }
         dlg.show()
     }
-}
 
 class SceneAdapter(
     private val items: List<SceneRow>,
