@@ -43,16 +43,17 @@ class TuyaSettingsActivity : AccentActivity() {
         spSchema.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, schemaNames)
         spSchema.setSelection(schemaCodes.indexOf(Prefs.schema).coerceAtLeast(0))
 
-        etLogin.setText(Prefs.username)
-        etPassword.setText(Prefs.password)
         etCountry.setText(Prefs.countryCode)
         etClientId.setText(Prefs.clientId)
         etSecret.setText(Prefs.clientSecret)
 
         fun saveAll() {
             Prefs.region = regionCodes[spRegion.selectedItemPosition]
-            Prefs.username = etLogin.text.toString().trim()
-            Prefs.password = etPassword.text.toString()
+            // пустые поля не затирают сохранённые данные
+            val login = etLogin.text.toString().trim()
+            if (login.isNotEmpty()) Prefs.username = login
+            val pass = etPassword.text.toString()
+            if (pass.isNotEmpty()) Prefs.password = pass
             Prefs.countryCode = etCountry.text.toString().trim()
             Prefs.clientId = etClientId.text.toString().trim()
             Prefs.clientSecret = etSecret.text.toString().trim()

@@ -19,6 +19,10 @@
             android:id="@+id/etVideoUrl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginTop="8dp"
             android:hint="@string/settings_video_url_hint"
             android:inputType="textUri" />
@@ -28,6 +32,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
             android:text="@string/settings_autostart" />
 
         <Button

@@ -19,12 +19,18 @@
             android:id="@+id/spRegion"
             android:layout_width="match_parent"
             android:layout_height="48dp"
+            android:background="@drawable/bg_glass_spinner"
+            android:paddingStart="16dp"
             android:layout_marginTop="8dp" />
 
         <EditText
             android:id="@+id/etTuyaLogin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginTop="8dp"
             android:hint="@string/settings_tuya_login_hint"
             android:inputType="text" />
@@ -33,6 +39,10 @@
             android:id="@+id/etTuyaPassword"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginTop="8dp"
             android:hint="@string/settings_tuya_password_hint"
             android:inputType="textPassword" />
@@ -41,6 +51,10 @@
             android:id="@+id/etCountry"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginTop="8dp"
             android:hint="@string/settings_country_hint"
             android:inputType="phone" />
@@ -84,6 +98,10 @@
             android:id="@+id/etClientId"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginTop="8dp"
             android:hint="@string/settings_client_id_hint"
             android:inputType="text" />
@@ -92,6 +110,10 @@
             android:id="@+id/etClientSecret"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginTop="8dp"
             android:hint="@string/settings_client_secret_hint"
             android:inputType="textPassword" />
@@ -100,6 +122,8 @@
             android:id="@+id/spSchema"
             android:layout_width="match_parent"
             android:layout_height="48dp"
+            android:background="@drawable/bg_glass_spinner"
+            android:paddingStart="16dp"
             android:layout_marginTop="8dp" />
 
         <Button

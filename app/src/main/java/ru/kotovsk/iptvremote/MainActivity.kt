@@ -23,6 +23,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -56,6 +57,12 @@ class MainActivity : AccentActivity() {
         api = TuyaApi()
         setContentView(R.layout.activity_main)
 
+        // Кадр 16:9 по центру, строка контролов — отдельным блоком под видео
+        findViewById<PlayerView>(R.id.playerView).setAspectRatio(16f / 9f)
+        val pc = findViewById<PlayerControlView>(R.id.playerControlView)
+        pc.setShowTimeoutMs(0)   // контролы под кадром не скрываются
+        pc.show()
+
         findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -74,6 +81,7 @@ class MainActivity : AccentActivity() {
         val p = ExoPlayer.Builder(this).build()
         player = p
         findViewById<PlayerView>(R.id.playerView).player = p
+        findViewById<PlayerControlView>(R.id.playerControlView).player = p
         retryCount = 0
         retryScheduled = false
         lastState = Player.STATE_IDLE
