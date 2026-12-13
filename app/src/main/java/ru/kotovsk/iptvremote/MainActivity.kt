@@ -3,6 +3,7 @@ package ru.kotovsk.iptvremote
 import android.content.Intent
 import android.graphics.Outline
 import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -224,7 +225,7 @@ class MainActivity : AccentActivity() {
         }
         iv.clipToOutline = true
         if (Build.VERSION.SDK_INT >= 31) {
-            iv.setRenderEffect(RenderEffect.createBlurEffect(26f))
+            iv.setRenderEffect(RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP))
         }
     }
 
