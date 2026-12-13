@@ -4,7 +4,10 @@ plugins {
 }
 
 def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
-def buildDate = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm").format(new Date())
+// дата сборки — по московскому времени, иначе runner покажет UTC
+def sdf = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.US)
+sdf.timeZone = java.util.TimeZone.getTimeZone("Europe/Moscow")
+def buildDate = sdf.format(new Date())
 
 android {
     namespace 'ru.kotovsk.iptvremote'
