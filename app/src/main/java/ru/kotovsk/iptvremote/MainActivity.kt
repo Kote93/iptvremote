@@ -256,6 +256,8 @@ class MainActivity : AccentActivity() {
         dlg.show()
     }
 
+}
+
 class SceneAdapter(
     private val items: List<SceneRow>,
     private val onRun: (SceneRow) -> Unit
