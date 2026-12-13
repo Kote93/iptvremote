@@ -16,5 +16,5 @@
     <!-- Переключатель: нейтральные тона выключенного состояния -->
     <color name="switch_track_off">#3A3A3A</color>
     <color name="switch_thumb_off">#A6A6A6</color>
-    <color name="switch_outline_off">#565656</color>
+    <color name="outline_neutral">#666666</color>
 </resources>

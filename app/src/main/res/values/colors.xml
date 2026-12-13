@@ -17,5 +17,5 @@
          (базовая палитра Material 3 имеет сиреневый оттенок) -->
     <color name="switch_track_off">#E0E0E0</color>
     <color name="switch_thumb_off">#757575</color>
-    <color name="switch_outline_off">#BDBDBD</color>
+    <color name="outline_neutral">#8A8A8A</color>
 </resources>
