@@ -58,7 +58,10 @@ class MainActivity : AccentActivity() {
         setContentView(R.layout.activity_main)
 
         // Кадр 16:9 по центру, строка контролов — отдельным блоком под видео
-        findViewById<PlayerView>(R.id.playerView).setAspectRatio(16f / 9f)
+        val pv = findViewById<PlayerView>(R.id.playerView)
+        pv.layoutParams = pv.layoutParams.apply {
+            height = resources.displayMetrics.widthPixels * 9 / 16
+        }
         val pc = findViewById<PlayerControlView>(R.id.playerControlView)
         pc.setShowTimeoutMs(0)   // контролы под кадром не скрываются
         pc.show()
