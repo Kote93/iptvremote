@@ -6,7 +6,12 @@
         <item name="switchStyle">@style/Widget.App.Switch</item>
     </style>
 
-    <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.Switch" />
+    <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.Switch">
+        <!-- Явные цвета: вкл = акцент, выкл = нейтральный серый вместо сиреневого базового тона -->
+        <item name="trackColor">@color/switch_track</item>
+        <item name="thumbColor">@color/switch_thumb</item>
+        <item name="trackOutlineColor">@color/switch_track_outline</item>
+    </style>
 
     <!-- Оверлеи акцентных цветов: light/night варианты берутся из colors.xml -->
     <style name="ThemeOverlay.IPTVRemote" parent="">

@@ -13,4 +13,8 @@
     <color name="on_accent_orange">#3E1B00</color>
     <color name="accent_red">#EF9A9A</color>
     <color name="on_accent_red">#2C0000</color>
+    <!-- Переключатель: нейтральные тона выключенного состояния -->
+    <color name="switch_track_off">#3A3A3A</color>
+    <color name="switch_thumb_off">#A6A6A6</color>
+    <color name="switch_outline_off">#565656</color>
 </resources>
