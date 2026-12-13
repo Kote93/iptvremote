@@ -62,4 +62,7 @@
     <string name="refresh_desc">Обновить поток</string>
     <string name="toast_stream_refreshed">Обновляю поток…</string>
     <string name="socket_choose_title">Выберите розетку</string>
+    <string name="play_desc">Запустить эфир</string>
+    <string name="stop_desc">Завершить эфир</string>
+    <string name="scene_not_found">Сценарий не найден</string>
 </resources>

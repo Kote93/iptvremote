@@ -17,4 +17,7 @@
     <color name="switch_track_off">#3A3A3A</color>
     <color name="switch_thumb_off">#A6A6A6</color>
     <color name="outline_neutral">#666666</color>
+    <color name="glass_panel">#992A2830</color>
+    <color name="glass_stroke">#4DFFFFFF</color>
+    <color name="glass_divider">#3FFFFFFF</color>
 </resources>

@@ -1,13 +1,19 @@
 package ru.kotovsk.iptvremote
 
 import android.content.Intent
+import android.graphics.Outline
+import android.graphics.RenderEffect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Bundle
 import android.view.View
+import android.view.TextureView
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
@@ -36,6 +42,10 @@ class MainActivity : AccentActivity() {
     private var simpleSocket: SimpleDevice? = null  // простой режим
     private var simpleScenes: List<SceneRow> = emptyList()
 
+    private var textureView: TextureView? = null
+    private val blurHandler = Handler(Looper.getMainLooper())
+    private var blurRunnable: Runnable? = null
+
     private val simpleMode: Boolean get() = Prefs.smToken.isNotEmpty()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +57,10 @@ class MainActivity : AccentActivity() {
         findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<Button>(R.id.btnSocket).setOnClickListener { onSocketClicked() }
+        findViewById<TextView>(R.id.btnSocket).setOnClickListener { onSocketClicked() }
+        findViewById<ImageButton>(R.id.btnPlay).setOnClickListener { runQuickScene(false) }
+        findViewById<ImageButton>(R.id.btnStop).setOnClickListener { runQuickScene(true) }
+        setupBlurUnderlay()
         findViewById<ImageButton>(R.id.btnRefresh).setOnClickListener {
             Toast.makeText(this, getString(R.string.toast_stream_refreshed), Toast.LENGTH_SHORT).show()
             setupPlayer()
@@ -104,17 +117,20 @@ class MainActivity : AccentActivity() {
             setupPlayer()
         }
         refreshSocketState()
+        startBlurLoop()
     }
 
     override fun onPause() {
         super.onPause()
         player?.playWhenReady = false
+        blurRunnable?.let { blurHandler.removeCallbacks(it) }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         player?.release()
         player = null
+        blurRunnable?.let { blurHandler.removeCallbacks(it) }
     }
 
     private fun setStatus(text: String) {
@@ -160,7 +176,7 @@ class MainActivity : AccentActivity() {
     }
 
     private fun onSocketClicked() {
-        val btn = findViewById<Button>(R.id.btnSocket)
+        val btn = findViewById<TextView>(R.id.btnSocket)
         btn.isEnabled = false
         lifecycleScope.launch {
             try {
@@ -177,6 +193,103 @@ class MainActivity : AccentActivity() {
                     }
                     showSheet(scenes)
                 }
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+            } finally {
+                btn.isEnabled = true
+            }
+        }
+    }
+
+    /** Найти TextureView в дереве PlayerView (нужен для снимков кадра под стекло) */
+    private fun findTextureView(v: View): TextureView? {
+        if (v is TextureView) return v
+        if (v is ViewGroup) {
+            for (i in 0 until v.childCount) {
+                findTextureView(v.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    /** Подложка под панель: скруглённая маска + блюр кадра (API 31+) */
+    private fun setupBlurUnderlay() {
+        val iv = findViewById<ImageView>(R.id.blurBg)
+        val radius = 28f * resources.displayMetrics.density
+        iv.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, radius)
+            }
+        }
+        iv.clipToOutline = true
+        if (Build.VERSION.SDK_INT >= 31) {
+            iv.setRenderEffect(RenderEffect.createBlurEffect(26f))
+        }
+    }
+
+    /** Периодически снимать кадр с TextureView в стеклянную подложку */
+    private fun startBlurLoop() {
+        blurRunnable?.let { blurHandler.removeCallbacks(it) }
+        val r = object : Runnable {
+            override fun run() {
+                if (isFinishing || isDestroyed) return
+                val iv = findViewById<ImageView>(R.id.blurBg)
+                val tv = textureView ?: findTextureView(findViewById<View>(R.id.playerView))
+                textureView = tv
+                if (tv != null && iv != null && tv.width > 0 && tv.height > 0) {
+                    try {
+                        val bmp = tv.getBitmap(tv.width / 8, tv.height / 8)
+                        if (bmp != null) iv.setImageBitmap(bmp)
+                    } catch (e: Exception) {
+                        // кадр пока недоступен — просто пропускаем
+                    }
+                }
+                blurHandler.postDelayed(this, 1000)
+            }
+        }
+        blurRunnable = r
+        blurHandler.postDelayed(r, 700)
+    }
+
+    /** Найти сценарий эфира: Плей — запуск, Стоп — завершение */
+    private fun findScene(scenes: List<SceneRow>, stop: Boolean): SceneRow? {
+        return scenes.firstOrNull { row ->
+            val n = row.name.lowercase()
+            if (stop) n.contains("эфир") && (n.contains("заверш") || n.contains("конец") || n.contains("стоп"))
+            else n.contains("эфир") && n.contains("запуск")
+        } ?: scenes.firstOrNull { row ->
+            val n = row.name.lowercase()
+            if (stop) n.contains("заверш") || n.contains("стоп") || n.contains("выключ")
+            else n.contains("запуск")
+        }
+    }
+
+    /** Быстрый запуск эфира с нижней панели */
+    private fun runQuickScene(stop: Boolean) {
+        val btn = findViewById<ImageButton>(if (stop) R.id.btnStop else R.id.btnPlay)
+        btn.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val scenes = if (simpleMode) {
+                    val devices = SimpleTuya.discoverFresh().first
+                    simpleScenes = SimpleTuya.sceneRows(devices)
+                    simpleScenes
+                } else {
+                    api.ensureLogin()
+                    api.allScenes()
+                }
+                val row = findScene(scenes, stop)
+                if (row == null) {
+                    Toast.makeText(this@MainActivity, getString(R.string.scene_not_found), Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                if (simpleMode) {
+                    SimpleTuya.control(row.sceneId, true)
+                } else {
+                    api.triggerScene(row.homeId, row.sceneId)
+                }
+                Toast.makeText(this@MainActivity, getString(R.string.scene_started_fmt, row.name), Toast.LENGTH_SHORT).show()
+                sceneEffectOn(row.name)?.let { on -> updateSocketVisual(on) }
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
             } finally {
@@ -226,6 +339,8 @@ class MainActivity : AccentActivity() {
         val dlg = BottomSheetDialog(this)
         val view = layoutInflater.inflate(R.layout.sheet_socket, null)
         dlg.setContentView(view)
+        val sheetBg = dlg.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        sheetBg?.background = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_glass_sheet)
 
         val tvName = view.findViewById<TextView>(R.id.tvSocketName)
         val sw = view.findViewById<SwitchMaterial>(R.id.swSocket)
