@@ -42,6 +42,14 @@ object Prefs {
         get() = sp.getString("sm_region", "eu")!!
         set(v) = sp.edit().putString("sm_region", v).apply()
 
+    var smDevicesCache: String
+        get() = sp.getString("sm_devices_cache", "")!!
+        set(v) = sp.edit().putString("sm_devices_cache", v).apply()
+
+    var smDiscoverAt: Long
+        get() = sp.getLong("sm_discover_at", 0)
+        set(v) = sp.edit().putLong("sm_discover_at", v).apply()
+
     var smExpire: Long
         get() = sp.getLong("sm_expire", 0)
         set(v) = sp.edit().putLong("sm_expire", v).apply()

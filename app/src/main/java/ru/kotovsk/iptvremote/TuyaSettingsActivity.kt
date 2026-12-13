@@ -67,7 +67,7 @@ class TuyaSettingsActivity : AccentActivity() {
             lifecycleScope.launch {
                 try {
                     simple.login()
-                    val devices = simple.discover()
+                    val devices = simple.discoverFresh().first
                     val socket = simple.findSocket(devices)
                     val scenes = simple.sceneRows(devices)
                     tvSimpleResult.text = if (socket == null) {

@@ -129,6 +129,49 @@ object SimpleTuya {
         resp
     }
 
+    /** Сервер разрешает discovery не чаще одного раза в ~17 минут (1020 с) */
+    private const val DISCOVERY_TTL_MS = 16 * 60_000L
+
+    fun cacheDevices(devices: JSONArray) {
+        Prefs.smDevicesCache = devices.toString()
+        Prefs.smDiscoverAt = System.currentTimeMillis()
+    }
+
+    fun cachedDevices(): JSONArray? {
+        if (Prefs.smDevicesCache.isBlank()) return null
+        return try { JSONArray(Prefs.smDevicesCache) } catch (_: Exception) { null }
+    }
+
+    private fun cacheFresh(): Boolean =
+        Prefs.smDiscoverAt > 0 && System.currentTimeMillis() - Prefs.smDiscoverAt < DISCOVERY_TTL_MS
+
+    private fun isDiscoveryRateLimit(message: String?): Boolean {
+        val m = message ?: return false
+        return m.contains("discovery") && m.contains("seconds")
+    }
+
+    /**
+     * Discovery с уважением к лимиту сервера:
+     * свежий кэш — отдаём без запроса; при отказе сервера — кэш вместо ошибки.
+     * Второй элемент пары = true, если данные только что получены с сервера.
+     */
+    suspend fun discoverFresh(): Pair<JSONArray, Boolean> {
+        if (cacheFresh()) {
+            cachedDevices()?.let { return Pair(it, false) }
+        }
+        try {
+            val d = discover()
+            cacheDevices(d)
+            return Pair(d, true)
+        } catch (e: SimpleTuyaException) {
+            val cached = cachedDevices()
+            if (cached != null && isDiscoveryRateLimit(e.message)) {
+                return Pair(cached, false)
+            }
+            throw e
+        }
+    }
+
     /** Список устройств и сценариев аккаунта */
     suspend fun discover(): JSONArray {
         val resp = skillPost("Discovery", "discovery", buildPayload = { it })

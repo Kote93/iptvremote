@@ -81,7 +81,7 @@ class MainActivity : AccentActivity() {
         if (simpleMode) {
             lifecycleScope.launch {
                 try {
-                    val devices = SimpleTuya.discover()
+                    val devices = SimpleTuya.discoverFresh().first
                     val dev = SimpleTuya.findSocket(devices)
                     simpleSocket = dev
                     simpleScenes = SimpleTuya.sceneRows(devices)
@@ -121,7 +121,7 @@ class MainActivity : AccentActivity() {
         lifecycleScope.launch {
             try {
                 if (simpleMode) {
-                    val devices = SimpleTuya.discover()
+                    val devices = SimpleTuya.discoverFresh().first
                     simpleSocket = SimpleTuya.findSocket(devices)
                     simpleScenes = SimpleTuya.sceneRows(devices)
                     showSheet(simpleScenes)
