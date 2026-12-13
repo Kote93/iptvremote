@@ -286,8 +286,10 @@ class MainActivity : AccentActivity() {
 
     /**
      * Определяет, идёт ли эфир, по снимку кадра.
-     * Выкл (false) — только если совпали ВСЕ признаки заставки:
-     * ярко-зелёные вертикальные полосы у обоих краёв кадра и тёмный центр.
+     * Выкл (false) — только если совпали признаки заставки КТВ 8:
+     * почти весь кадр тёмный И (зелень у обоих краёв ИЛИ зелёный логотип в центре).
+     * Пороги сняты по реальным скриншотам заставки: полосы тёмно-зелёные (g 30-60),
+     * тёмных пикселей ~96%, зелени в центре ~7%.
      */
     private fun analyseAir(bmp: Bitmap): Boolean {
         val w = bmp.width
@@ -295,20 +297,6 @@ class MainActivity : AccentActivity() {
         if (w < 20 || h < 10) return false
         val px = IntArray(w * h)
         bmp.getPixels(px, 0, w, 0, 0, w, h)
-
-        fun greenShare(x0: Int, x1: Int): Float {
-            var n = 0
-            var g = 0
-            for (y in 0 until h) for (x in x0 until x1) {
-                val c = px[y * w + x]
-                val r = (c shr 16) and 0xFF
-                val gr = (c shr 8) and 0xFF
-                val b = c and 0xFF
-                n++
-                if (gr > r + 40 && gr > b + 40 && gr > 90) g++
-            }
-            return if (n == 0) 0f else g.toFloat() / n
-        }
 
         fun darkShare(x0: Int, x1: Int): Float {
             var n = 0
@@ -322,11 +310,43 @@ class MainActivity : AccentActivity() {
             return if (n == 0) 0f else dk.toFloat() / n
         }
 
+        /** Доля зелёных пикселей в одном столбце — полосы заставки узкие, мерим по колонкам */
+        fun colGreen(x: Int): Float {
+            var g = 0
+            for (y in 0 until h) {
+                val c = px[y * w + x]
+                val r = (c shr 16) and 0xFF
+                val gr = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                if (gr > 60 && gr > r && gr > b) g++
+            }
+            return g.toFloat() / h
+        }
+
+        fun greenShareCenter(): Float {
+            var n = 0
+            var g = 0
+            for (y in 0 until h) for (x in w / 3 until w - w / 3) {
+                val c = px[y * w + x]
+                val r = (c shr 16) and 0xFF
+                val gr = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                n++
+                if (gr > r + 20 && gr > b + 20 && gr > 90) g++
+            }
+            return if (n == 0) 0f else g.toFloat() / n
+        }
+
+        if (darkShare(0, w) <= 0.90f) return true
         val band = (w * 0.05f).toInt().coerceAtLeast(2)
-        val left = greenShare(0, band)
-        val right = greenShare(w - band, w)
-        val centerDark = darkShare(w / 3, w - w / 3)
-        return !(left > 0.45f && right > 0.45f && centerDark > 0.6f)
+        var leftMax = 0f
+        var rightMax = 0f
+        for (x in 0 until band) {
+            leftMax = maxOf(leftMax, colGreen(x))
+            rightMax = maxOf(rightMax, colGreen(w - 1 - x))
+        }
+        val center = greenShareCenter()
+        return !(leftMax > 0.6f && rightMax > 0.6f || center > 0.03f)
     }
 
     /** Обновление индикатора: состояние меняется только после двух одинаковых кадров подряд */
