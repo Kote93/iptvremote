@@ -7,12 +7,11 @@ import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
 
 class TuyaSettingsActivity : AccentActivity() {
 
+    private val simple = SimpleTuya
     private val api = TuyaApi()
 
     private val regionCodes = arrayOf("eu", "cn", "us", "in")
@@ -23,12 +22,13 @@ class TuyaSettingsActivity : AccentActivity() {
         setContentView(R.layout.activity_tuya_settings)
 
         val spRegion = findViewById<Spinner>(R.id.spRegion)
-        val etClientId = findViewById<EditText>(R.id.etClientId)
-        val etSecret = findViewById<EditText>(R.id.etClientSecret)
-        val spSchema = findViewById<Spinner>(R.id.spSchema)
         val etLogin = findViewById<EditText>(R.id.etTuyaLogin)
         val etPassword = findViewById<EditText>(R.id.etTuyaPassword)
         val etCountry = findViewById<EditText>(R.id.etCountry)
+        val etClientId = findViewById<EditText>(R.id.etClientId)
+        val etSecret = findViewById<EditText>(R.id.etClientSecret)
+        val spSchema = findViewById<Spinner>(R.id.spSchema)
+        val tvSimpleResult = findViewById<TextView>(R.id.tvSimpleResult)
         val tvResult = findViewById<TextView>(R.id.tvTuyaResult)
 
         val regionNames = arrayOf("Европа (Западная Европа, Россия)", "Китай", "США", "Индия")
@@ -39,22 +39,49 @@ class TuyaSettingsActivity : AccentActivity() {
         spSchema.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, schemaNames)
         spSchema.setSelection(schemaCodes.indexOf(Prefs.schema).coerceAtLeast(0))
 
-        etClientId.setText(Prefs.clientId)
-        etSecret.setText(Prefs.clientSecret)
         etLogin.setText(Prefs.username)
         etPassword.setText(Prefs.password)
         etCountry.setText(Prefs.countryCode)
+        etClientId.setText(Prefs.clientId)
+        etSecret.setText(Prefs.clientSecret)
 
         fun saveAll() {
             Prefs.region = regionCodes[spRegion.selectedItemPosition]
-            Prefs.clientId = etClientId.text.toString().trim()
-            Prefs.clientSecret = etSecret.text.toString().trim()
-            Prefs.schema = schemaCodes[spSchema.selectedItemPosition]
             Prefs.username = etLogin.text.toString().trim()
             Prefs.password = etPassword.text.toString()
             Prefs.countryCode = etCountry.text.toString().trim()
+            Prefs.clientId = etClientId.text.toString().trim()
+            Prefs.clientSecret = etSecret.text.toString().trim()
+            Prefs.schema = schemaCodes[spSchema.selectedItemPosition]
         }
 
+        // ---------- Простой режим: только логин и пароль ----------
+        findViewById<Button>(R.id.btnSimpleCheck).setOnClickListener {
+            saveAll()
+            if (Prefs.username.isBlank() || Prefs.password.isBlank()) {
+                Toast.makeText(this, getString(R.string.settings_need_creds), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            tvSimpleResult.text = getString(R.string.tuya_simple_checking)
+            lifecycleScope.launch {
+                try {
+                    simple.login()
+                    val devices = simple.discover()
+                    val socket = simple.findSocket(devices)
+                    val scenes = simple.sceneRows(devices)
+                    tvSimpleResult.text = if (socket == null) {
+                        getString(R.string.tuya_simple_no_socket)
+                    } else {
+                        val state = if (socket.state == true) getString(R.string.socket_on) else getString(R.string.socket_off)
+                        getString(R.string.tuya_simple_ok_fmt, socket.name, state, scenes.size)
+                    }
+                } catch (e: Exception) {
+                    tvSimpleResult.text = getString(R.string.error_fmt, e.message ?: "")
+                }
+            }
+        }
+
+        // ---------- Расширенный режим: ключи Tuya ----------
         findViewById<Button>(R.id.btnTuyaCheck).setOnClickListener {
             saveAll()
             if (!Prefs.tuyaCredsFilled()) {

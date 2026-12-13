@@ -29,6 +29,23 @@ object Prefs {
         get() = sp.getInt("accent", 0)
         set(v) = sp.edit().putInt("accent", v).apply()
 
+    // ---------- Простой режим (API приложения Smart Life) ----------
+    var smToken: String
+        get() = sp.getString("sm_token", "")!!
+        set(v) = sp.edit().putString("sm_token", v).apply()
+
+    var smRefresh: String
+        get() = sp.getString("sm_refresh", "")!!
+        set(v) = sp.edit().putString("sm_refresh", v).apply()
+
+    var smRegion: String
+        get() = sp.getString("sm_region", "eu")!!
+        set(v) = sp.edit().putString("sm_region", v).apply()
+
+    var smExpire: Long
+        get() = sp.getLong("sm_expire", 0)
+        set(v) = sp.edit().putLong("sm_expire", v).apply()
+
     // ---------- Tuya ----------
     var region: String
         get() = sp.getString("region", "eu")!!

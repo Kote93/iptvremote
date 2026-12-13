@@ -27,6 +27,8 @@ class SettingsActivity : AccentActivity() {
         super.onResume()
         val tv = findViewById<TextView>(R.id.tvTuyaSubtitle) ?: return
         tv.text = when {
+            Prefs.smToken.isNotEmpty() -> getString(R.string.tuya_connected_fmt,
+                Prefs.username.ifBlank { "…" }.take(12) + if (Prefs.username.length > 12) "…" else "")
             !Prefs.tuyaCredsFilled() -> getString(R.string.tuya_not_set)
             Prefs.accessToken.isNullOrEmpty() -> getString(R.string.tuya_filled_not_checked)
             else -> getString(R.string.tuya_connected_fmt,

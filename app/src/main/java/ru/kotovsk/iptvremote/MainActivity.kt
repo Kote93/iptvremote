@@ -8,7 +8,6 @@ import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -17,14 +16,18 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 class MainActivity : AccentActivity() {
 
     private var player: ExoPlayer? = null
     private var playerUrl: String? = null
     private lateinit var api: TuyaApi
-    private var socket: JSONObject? = null
+
+    private var socket: JSONObject? = null          // расширенный режим
+    private var simpleSocket: SimpleDevice? = null  // простой режим
+    private var simpleScenes: List<SceneRow> = emptyList()
+
+    private val simpleMode: Boolean get() = Prefs.smToken.isNotEmpty()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +76,25 @@ class MainActivity : AccentActivity() {
     }
 
     private fun refreshSocketState() {
+        if (simpleMode) {
+            lifecycleScope.launch {
+                try {
+                    val devices = SimpleTuya.discover()
+                    val dev = SimpleTuya.findSocket(devices)
+                    simpleSocket = dev
+                    simpleScenes = SimpleTuya.sceneRows(devices)
+                    if (dev == null) {
+                        setStatus(getString(R.string.socket_not_found))
+                    } else {
+                        val state = if (dev.state == true) getString(R.string.socket_on) else getString(R.string.socket_off)
+                        setStatus(getString(R.string.socket_status_fmt, dev.name, state))
+                    }
+                } catch (e: Exception) {
+                    setStatus(getString(R.string.socket_status_unknown))
+                }
+            }
+            return
+        }
         if (!Prefs.tuyaCredsFilled()) return
         lifecycleScope.launch {
             try {
@@ -96,12 +118,19 @@ class MainActivity : AccentActivity() {
         btn.isEnabled = false
         lifecycleScope.launch {
             try {
-                api.ensureLogin()
-                val scenes = api.allScenes()
-                if (socket == null) {
-                    socket = api.findSocket(api.devices())
+                if (simpleMode) {
+                    val devices = SimpleTuya.discover()
+                    simpleSocket = SimpleTuya.findSocket(devices)
+                    simpleScenes = SimpleTuya.sceneRows(devices)
+                    showSheet(simpleScenes)
+                } else {
+                    api.ensureLogin()
+                    val scenes = api.allScenes()
+                    if (socket == null) {
+                        socket = api.findSocket(api.devices())
+                    }
+                    showSheet(scenes)
                 }
-                showSheet(scenes)
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
             } finally {
@@ -120,7 +149,11 @@ class MainActivity : AccentActivity() {
         rv.adapter = SceneAdapter(scenes) { row ->
             lifecycleScope.launch {
                 try {
-                    api.triggerScene(row.homeId, row.sceneId)
+                    if (simpleMode) {
+                        SimpleTuya.control(row.sceneId, true)
+                    } else {
+                        api.triggerScene(row.homeId, row.sceneId)
+                    }
                     Toast.makeText(this@MainActivity, getString(R.string.scene_started_fmt, row.name), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
@@ -130,26 +163,53 @@ class MainActivity : AccentActivity() {
 
         val tvName = view.findViewById<TextView>(R.id.tvSocketName)
         val sw = view.findViewById<SwitchMaterial>(R.id.swSocket)
-        val dev = socket
-        if (dev != null) {
-            val code = api.socketCode(dev)
-            tvName.text = dev.optString("name")
-            sw.isEnabled = true
-            sw.isChecked = api.socketOn(dev)
-            sw.setOnCheckedChangeListener { _, checked ->
-                val d = socket ?: return@setOnCheckedChangeListener
-                lifecycleScope.launch {
-                    try {
-                        api.setSocket(d.optString("id"), code, checked)
-                    } catch (e: Exception) {
-                        sw.isChecked = !checked
-                        Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+
+        if (simpleMode) {
+            val dev = simpleSocket
+            if (dev != null) {
+                tvName.text = dev.name
+                sw.isEnabled = true
+                sw.isChecked = dev.state == true
+                sw.setOnCheckedChangeListener { _, checked ->
+                    val d = simpleSocket ?: return@setOnCheckedChangeListener
+                    lifecycleScope.launch {
+                        try {
+                            SimpleTuya.control(d.id, checked)
+                            simpleSocket = d.copy(state = checked)
+                            val state = if (checked) getString(R.string.socket_on) else getString(R.string.socket_off)
+                            setStatus(getString(R.string.socket_status_fmt, d.name, state))
+                        } catch (e: Exception) {
+                            sw.isChecked = !checked
+                            Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
+            } else {
+                tvName.text = getString(R.string.socket_not_found)
+                sw.isEnabled = false
             }
         } else {
-            tvName.text = getString(R.string.socket_not_found)
-            sw.isEnabled = false
+            val dev = socket
+            if (dev != null) {
+                val code = api.socketCode(dev)
+                tvName.text = dev.optString("name")
+                sw.isEnabled = true
+                sw.isChecked = api.socketOn(dev)
+                sw.setOnCheckedChangeListener { _, checked ->
+                    val d = socket ?: return@setOnCheckedChangeListener
+                    lifecycleScope.launch {
+                        try {
+                            api.setSocket(d.optString("id"), code, checked)
+                        } catch (e: Exception) {
+                            sw.isChecked = !checked
+                            Toast.makeText(this@MainActivity, getString(R.string.error_fmt, e.message ?: ""), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            } else {
+                tvName.text = getString(R.string.socket_not_found)
+                sw.isEnabled = false
+            }
         }
         dlg.show()
     }

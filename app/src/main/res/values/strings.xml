@@ -53,4 +53,10 @@
     <string name="settings_need_creds">Сначала заполните данные Tuya</string>
     <string name="error_fmt">Ошибка: %1$s</string>
     <string name="scene_started_fmt">Сценарий «%1$s» запущен</string>
+    <string name="tuya_simple_btn">Просто войти (Smart Life)</string>
+    <string name="tuya_simple_hint">Простого режима достаточно для розетки и сценариев. Ниже — расширенный режим через ключи Tuya, он необязателен.</string>
+    <string name="tuya_simple_ok_fmt">Подключено. Розетка: %1$s (%2$s). Сценариев: %3$d</string>
+    <string name="tuya_simple_no_socket">Вход выполнен, но розетка не найдена</string>
+    <string name="tuya_advanced_title">Расширенный режим (Access ID и Secret)</string>
+    <string name="tuya_simple_checking">Подключаюсь…</string>
 </resources>

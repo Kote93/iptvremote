@@ -22,28 +22,6 @@
             android:layout_marginTop="8dp" />
 
         <EditText
-            android:id="@+id/etClientId"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/settings_client_id_hint"
-            android:inputType="text" />
-
-        <EditText
-            android:id="@+id/etClientSecret"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/settings_client_secret_hint"
-            android:inputType="textPassword" />
-
-        <Spinner
-            android:id="@+id/spSchema"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp" />
-
-        <EditText
             android:id="@+id/etTuyaLogin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -68,7 +46,65 @@
             android:inputType="phone" />
 
         <Button
+            android:id="@+id/btnSimpleCheck"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/tuya_simple_btn" />
+
+        <TextView
+            android:id="@+id/tvSimpleResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/tuya_simple_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:alpha="0.4"
+            android:background="?attr/colorOutline" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/tuya_advanced_title"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <EditText
+            android:id="@+id/etClientId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/settings_client_id_hint"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/etClientSecret"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/settings_client_secret_hint"
+            android:inputType="textPassword" />
+
+        <Spinner
+            android:id="@+id/spSchema"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp" />
+
+        <Button
             android:id="@+id/btnTuyaCheck"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
