@@ -7,9 +7,9 @@
     </style>
 
     <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.Switch">
-        <!-- Явные цвета: вкл = акцент, выкл = нейтральный серый вместо сиреневого базового тона -->
-        <item name="trackColor">@color/switch_track</item>
-        <item name="thumbColor">@color/switch_thumb</item>
+        <!-- SwitchMaterial читает trackTint/thumbTint (SwitchCompat-механика): вкл = акцент, выкл = нейтральный серый -->
+        <item name="trackTint">@color/switch_track</item>
+        <item name="thumbTint">@color/switch_thumb</item>
     </style>
 
     <!-- Оверлеи акцентных цветов: light/night варианты берутся из colors.xml -->
