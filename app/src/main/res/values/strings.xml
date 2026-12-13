@@ -4,6 +4,7 @@
     <string name="settings_title">Настройки</string>
     <string name="socket_button">Розетка</string>
     <string name="air_status">Эфир</string>
+    <string name="build_info_fmt">Версия %1$s · сборка %2$s</string>
     <string name="socket_status_unknown">Розетка: статус неизвестен</string>
     <string name="socket_status_fmt">Розетка «%1$s»: %2$s</string>
     <string name="socket_not_found">Розетка не найдена в аккаунте</string>

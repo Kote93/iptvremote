@@ -12,6 +12,10 @@ class SettingsActivity : AccentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
+        // версия и дата сборки — из BuildConfig, заполняется на этапе компиляции
+        findViewById<TextView>(R.id.tvBuildInfo).text =
+            getString(R.string.build_info_fmt, BuildConfig.VERSION_NAME, BuildConfig.BUILD_DATE)
+
         findViewById<View>(R.id.rowVideo).setOnClickListener {
             startActivity(Intent(this, VideoSettingsActivity::class.java))
         }
