@@ -6,6 +6,11 @@ import androidx.appcompat.app.AppCompatActivity
 /** Применяет выбранную акцентную тему ко всем экранам приложения */
 open class AccentActivity : AppCompatActivity() {
 
+    companion object {
+        /** Какой акцентный оверлей применён последним (для отлова смены в настройках) */
+        var appliedAccent: Int = -1
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Prefs.init(this)
         super.onCreate(savedInstanceState)
@@ -14,5 +19,12 @@ open class AccentActivity : AppCompatActivity() {
         val idx = Prefs.accent.coerceIn(0, styles.length() - 1)
         theme.applyStyle(styles.getResourceId(idx, R.style.ThemeOverlay_IPTVRemote), true)
         styles.recycle()
+        appliedAccent = Prefs.accent
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // акцент сменили в настройках, пока экран был в фоне — пересоздаём с новым цветом
+        if (appliedAccent != Prefs.accent) recreate()
     }
 }
