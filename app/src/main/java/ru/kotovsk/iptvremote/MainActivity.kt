@@ -16,6 +16,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -340,7 +341,7 @@ class MainActivity : AccentActivity() {
         val view = layoutInflater.inflate(R.layout.sheet_socket, null)
         dlg.setContentView(view)
         val sheetBg = dlg.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        sheetBg?.background = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_glass_sheet)
+        sheetBg?.background = ContextCompat.getDrawable(this, R.drawable.bg_glass_sheet)
 
         val tvName = view.findViewById<TextView>(R.id.tvSocketName)
         val sw = view.findViewById<SwitchMaterial>(R.id.swSocket)
