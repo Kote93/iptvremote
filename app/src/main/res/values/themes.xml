@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.IPTVRemote" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Переключатели берут цвета из темы: вкл = colorPrimary/onPrimary,
+             выкл = тона поверхности. Работает и с акцентными оверлеями. -->
+        <item name="switchStyle">@style/Widget.App.Switch</item>
+    </style>
+
+    <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.Switch" />
+
+    <!-- Оверлеи акцентных цветов: light/night варианты берутся из colors.xml -->
+    <style name="ThemeOverlay.IPTVRemote" parent="">
+        <item name="colorPrimary">@color/accent_purple</item>
+        <item name="colorOnPrimary">@color/on_accent_purple</item>
+        <item name="colorSecondary">@color/accent_purple</item>
+    </style>
+
+    <style name="ThemeOverlay.IPTVRemote.Blue" parent="ThemeOverlay.IPTVRemote">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorOnPrimary">@color/on_accent_blue</item>
+        <item name="colorSecondary">@color/accent_blue</item>
+    </style>
+
+    <style name="ThemeOverlay.IPTVRemote.Teal" parent="ThemeOverlay.IPTVRemote">
+        <item name="colorPrimary">@color/accent_teal</item>
+        <item name="colorOnPrimary">@color/on_accent_teal</item>
+        <item name="colorSecondary">@color/accent_teal</item>
+    </style>
+
+    <style name="ThemeOverlay.IPTVRemote.Green" parent="ThemeOverlay.IPTVRemote">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorOnPrimary">@color/on_accent_green</item>
+        <item name="colorSecondary">@color/accent_green</item>
+    </style>
+
+    <style name="ThemeOverlay.IPTVRemote.Orange" parent="ThemeOverlay.IPTVRemote">
+        <item name="colorPrimary">@color/accent_orange</item>
+        <item name="colorOnPrimary">@color/on_accent_orange</item>
+        <item name="colorSecondary">@color/accent_orange</item>
+    </style>
+
+    <style name="ThemeOverlay.IPTVRemote.Red" parent="ThemeOverlay.IPTVRemote">
+        <item name="colorPrimary">@color/accent_red</item>
+        <item name="colorOnPrimary">@color/on_accent_red</item>
+        <item name="colorSecondary">@color/accent_red</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="accent_names">
+        <item>Фиолетовый</item>
+        <item>Синий</item>
+        <item>Бирюзовый</item>
+        <item>Зелёный</item>
+        <item>Оранжевый</item>
+        <item>Красный</item>
+    </string-array>
+</resources>

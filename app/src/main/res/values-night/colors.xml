@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмная тема: осветлённые тона тех же акцентов -->
+    <color name="accent_purple">#D0BCFF</color>
+    <color name="on_accent_purple">#381E72</color>
+    <color name="accent_blue">#82B1FF</color>
+    <color name="on_accent_blue">#002171</color>
+    <color name="accent_teal">#64D8CB</color>
+    <color name="on_accent_teal">#00201C</color>
+    <color name="accent_green">#81C784</color>
+    <color name="on_accent_green">#003300</color>
+    <color name="accent_orange">#FFB74D</color>
+    <color name="on_accent_orange">#3E1B00</color>
+    <color name="accent_red">#EF9A9A</color>
+    <color name="on_accent_red">#2C0000</color>
+</resources>

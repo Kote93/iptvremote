@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IPTV и розетка</string>
+    <string name="settings_title">Настройки</string>
+    <string name="socket_button">Розетка</string>
+    <string name="socket_status_unknown">Розетка: статус неизвестен</string>
+    <string name="socket_status_fmt">Розетка «%1$s»: %2$s</string>
+    <string name="socket_not_found">Розетка не найдена в аккаунте</string>
+    <string name="socket_on">вкл</string>
+    <string name="socket_off">выкл</string>
+    <string name="run_scene">Запустить</string>
+    <string name="sheet_title">Сценарии и розетка</string>
+    <string name="scenes_empty">Сценарии не найдены</string>
+
+    <string name="title_video">Видео</string>
+    <string name="title_theme">Тема</string>
+    <string name="title_tuya">Tuya / Smart Life</string>
+
+    <string name="row_video_title">Видео</string>
+    <string name="row_video_sub">Канал и автозапуск</string>
+    <string name="row_theme_title">Тема</string>
+    <string name="row_theme_sub">Системная, светлая или тёмная</string>
+    <string name="row_tuya_title">Tuya / Smart Life</string>
+    <string name="row_tuya_sub">Аккаунт, регион, сценарии</string>
+
+    <string name="settings_video_section">Видео</string>
+    <string name="settings_video_url_hint">Адрес HLS (m3u8)</string>
+    <string name="settings_autostart">Автозапуск канала при старте</string>
+    <string name="settings_theme_section">Тема</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="settings_accent">Акцентный цвет</string>
+    <string name="theme_hint">Тема применяется сразу, сохранять не нужно</string>
+    <string name="done">Готово</string>
+
+    <string name="settings_tuya_section">Tuya / Smart Life</string>
+    <string name="settings_region">Регион облака</string>
+    <string name="settings_app_type">Приложение</string>
+    <string name="settings_client_id_hint">Access ID (client_id)</string>
+    <string name="settings_client_secret_hint">Access Secret (client_secret)</string>
+    <string name="settings_tuya_login_hint">Логин Smart Life</string>
+    <string name="settings_tuya_password_hint">Пароль Smart Life</string>
+    <string name="settings_country_hint">Код страны (телефон)</string>
+    <string name="settings_tuya_check">Проверить вход</string>
+    <string name="settings_save">Сохранить</string>
+    <string name="settings_saved">Настройки сохранены</string>
+    <string name="tuya_checking">Проверяю вход…</string>
+    <string name="tuya_ok_fmt">Вход выполнен. UID: %1$s, домов: %2$d, сценариев: %3$d, розеток: %4$d</string>
+    <string name="tuya_not_set">Не настроено</string>
+    <string name="tuya_filled_not_checked">Заполнено, не проверено</string>
+    <string name="tuya_connected_fmt">Подключено: %1$s</string>
+    <string name="settings_need_creds">Сначала заполните данные Tuya</string>
+    <string name="error_fmt">Ошибка: %1$s</string>
+    <string name="scene_started_fmt">Сценарий «%1$s» запущен</string>
+</resources>
