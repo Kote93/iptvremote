@@ -1,7 +1,10 @@
 package ru.kotovsk.iptvremote
 
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 
 /** Применяет выбранную акцентную тему ко всем экранам приложения */
 open class AccentActivity : AppCompatActivity() {
@@ -17,6 +20,16 @@ open class AccentActivity : AppCompatActivity() {
         theme.applyStyle(styles.getResourceId(idx, R.style.ThemeOverlay_IPTVRemote), true)
         styles.recycle()
         appliedAccent = Prefs.accent
+
+        // прозрачные системные бары: акцентная полоса сверху исчезает
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        val lightIcons = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_NO
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        c.isAppearanceLightStatusBars = lightIcons
+        c.isAppearanceLightNavigationBars = lightIcons
     }
 
     override fun onResume() {

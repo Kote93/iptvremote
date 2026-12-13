@@ -1,6 +1,7 @@
 package ru.kotovsk.iptvremote
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Outline
 import android.graphics.RenderEffect
 import android.graphics.Shader
@@ -18,6 +19,9 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -48,6 +52,10 @@ class MainActivity : AccentActivity() {
     private var textureView: TextureView? = null
     private val blurHandler = Handler(Looper.getMainLooper())
     private var blurRunnable: Runnable? = null
+    private var wasPlaying = false
+    private var airPending: Boolean? = null
+    private var airStreak = 0
+    private var airOn: Boolean? = null
 
     private val simpleMode: Boolean get() = Prefs.smToken.isNotEmpty()
 
@@ -65,6 +73,7 @@ class MainActivity : AccentActivity() {
         val pc = findViewById<PlayerControlView>(R.id.playerControlView)
         pc.setShowTimeoutMs(0)   // контролы под кадром не скрываются
         pc.show()
+        hideSystemBars()
 
         findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -124,10 +133,23 @@ class MainActivity : AccentActivity() {
         }, delay)
     }
 
+    /** Полноэкранный режим: системные бары скрыты, по свайпу от края появляются поверх */
+    private fun hideSystemBars() {
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        c.hide(WindowInsetsCompat.Type.systemBars())
+        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+
     override fun onResume() {
         super.onResume()
+        hideSystemBars()
         if (player == null || playerUrl != Prefs.videoUrl) {
             setupPlayer()
+        }
+        // возврат из настроек/фона: продолжаем эфир, если он не был остановлен самим пользователем
+        if (wasPlaying) {
+            player?.playWhenReady = true
+            wasPlaying = false
         }
         refreshSocketState()
         startBlurLoop()
@@ -135,6 +157,7 @@ class MainActivity : AccentActivity() {
 
     override fun onPause() {
         super.onPause()
+        wasPlaying = player?.playWhenReady == true
         player?.playWhenReady = false
         blurRunnable?.let { blurHandler.removeCallbacks(it) }
     }
@@ -146,26 +169,18 @@ class MainActivity : AccentActivity() {
         blurRunnable?.let { blurHandler.removeCallbacks(it) }
     }
 
-    private fun setStatus(text: String) {
-        findViewById<TextView>(R.id.tvSocketStatus)?.text = text
-    }
-
     private fun refreshSocketState() {
         if (simpleMode) {
             lifecycleScope.launch {
                 try {
                     val devices = SimpleTuya.discoverFresh().first
                     val dev = SimpleTuya.findSocket(devices, Prefs.smSocketId)
-                    simpleSocket = dev
                     simpleScenes = SimpleTuya.sceneRows(devices)
-                    if (dev == null) {
-                        setStatus(getString(R.string.socket_not_found))
-                    } else {
-                        val state = if (dev.state == true) getString(R.string.socket_on) else getString(R.string.socket_off)
-                        setStatus(getString(R.string.socket_status_fmt, dev.name, state))
+                    if (dev != null) {
+                        simpleSocket = dev
                     }
                 } catch (e: Exception) {
-                    setStatus(getString(R.string.socket_status_unknown))
+                    // панель показывает только эфир — состояние розетки видно в шторке
                 }
             }
             return
@@ -174,16 +189,9 @@ class MainActivity : AccentActivity() {
         lifecycleScope.launch {
             try {
                 api.ensureLogin()
-                val dev = api.findSocket(api.devices())
-                socket = dev
-                if (dev == null) {
-                    setStatus(getString(R.string.socket_not_found))
-                } else {
-                    val state = if (api.socketOn(dev)) getString(R.string.socket_on) else getString(R.string.socket_off)
-                    setStatus(getString(R.string.socket_status_fmt, dev.optString("name"), state))
-                }
+                api.findSocket(api.devices())?.let { socket = it }
             } catch (e: Exception) {
-                setStatus(getString(R.string.socket_status_unknown))
+                // панель показывает только эфир — состояние розетки видно в шторке
             }
         }
     }
@@ -251,17 +259,88 @@ class MainActivity : AccentActivity() {
                 textureView = tv
                 if (tv != null && iv != null && tv.width > 0 && tv.height > 0) {
                     try {
-                        val bmp = tv.getBitmap(tv.width / 8, tv.height / 8)
-                        if (bmp != null) iv.setImageBitmap(bmp)
+                        // w/4 — хватает и стеклу, и детекции заставки по краям кадра
+                        val bmp = tv.getBitmap(tv.width / 4, tv.height / 4)
+                        if (bmp != null) {
+                            iv.setImageBitmap(bmp)
+                            var candidate = analyseAir(bmp)
+                            if (player?.playbackState != Player.STATE_READY || player?.playWhenReady != true) {
+                                candidate = false
+                            }
+                            updateAirIndicator(candidate)
+                        } else {
+                            updateAirIndicator(false)
+                        }
                     } catch (e: Exception) {
                         // кадр пока недоступен — просто пропускаем
                     }
+                } else {
+                    updateAirIndicator(false)
                 }
                 blurHandler.postDelayed(this, 1000)
             }
         }
         blurRunnable = r
         blurHandler.postDelayed(r, 700)
+    }
+
+    /**
+     * Определяет, идёт ли эфир, по снимку кадра.
+     * Выкл (false) — только если совпали ВСЕ признаки заставки:
+     * ярко-зелёные вертикальные полосы у обоих краёв кадра и тёмный центр.
+     */
+    private fun analyseAir(bmp: Bitmap): Boolean {
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 20 || h < 10) return false
+        val px = IntArray(w * h)
+        bmp.getPixels(px, 0, w, 0, 0, w, h)
+
+        fun greenShare(x0: Int, x1: Int): Float {
+            var n = 0
+            var g = 0
+            for (y in 0 until h) for (x in x0 until x1) {
+                val c = px[y * w + x]
+                val r = (c shr 16) and 0xFF
+                val gr = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                n++
+                if (gr > r + 40 && gr > b + 40 && gr > 90) g++
+            }
+            return if (n == 0) 0f else g.toFloat() / n
+        }
+
+        fun darkShare(x0: Int, x1: Int): Float {
+            var n = 0
+            var dk = 0
+            for (y in 0 until h) for (x in x0 until x1) {
+                val c = px[y * w + x]
+                val mx = maxOf((c shr 16) and 0xFF, maxOf((c shr 8) and 0xFF, c and 0xFF))
+                n++
+                if (mx < 80) dk++
+            }
+            return if (n == 0) 0f else dk.toFloat() / n
+        }
+
+        val band = (w * 0.05f).toInt().coerceAtLeast(2)
+        val left = greenShare(0, band)
+        val right = greenShare(w - band, w)
+        val centerDark = darkShare(w / 3, w - w / 3)
+        return !(left > 0.45f && right > 0.45f && centerDark > 0.6f)
+    }
+
+    /** Обновление индикатора: состояние меняется только после двух одинаковых кадров подряд */
+    private fun updateAirIndicator(candidate: Boolean) {
+        if (airPending == candidate) airStreak++ else {
+            airPending = candidate
+            airStreak = 1
+        }
+        if (airStreak >= 2) {
+            if (airOn != candidate) {
+                airOn = candidate
+                findViewById<LedView>(R.id.ledStatus).setState(candidate)
+            }
+        }
     }
 
     /** Найти сценарий эфира: Плей — запуск, Стоп — завершение */
@@ -329,22 +408,11 @@ class MainActivity : AccentActivity() {
         }
     }
 
-    /** Мгновенно обновить статусную строку, шторку и кэш после действия */
+    /** Мгновенно обновить кэш состояния розетки после действия (свитч в шторке уже выставлен) */
     private fun updateSocketVisual(on: Boolean) {
         if (simpleMode) {
-            val dev = simpleSocket
-            if (dev != null) {
-                simpleSocket = dev.copy(state = on)
-                val state = if (on) getString(R.string.socket_on) else getString(R.string.socket_off)
-                setStatus(getString(R.string.socket_status_fmt, dev.name, state))
-            }
+            simpleSocket = simpleSocket?.copy(state = on)
             SimpleTuya.updateCachedSocketState(on)
-        } else {
-            val dev = socket
-            if (dev != null) {
-                val state = if (on) getString(R.string.socket_on) else getString(R.string.socket_off)
-                setStatus(getString(R.string.socket_status_fmt, dev.optString("name"), state))
-            }
         }
     }
 
@@ -352,8 +420,39 @@ class MainActivity : AccentActivity() {
         val dlg = BottomSheetDialog(this)
         val view = layoutInflater.inflate(R.layout.sheet_socket, null)
         dlg.setContentView(view)
-        val sheetBg = dlg.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        sheetBg?.background = ContextCompat.getDrawable(this, R.drawable.bg_glass_sheet)
+        // наш стеклянный слой внутри разметки — контейнеру шторки фон не нужен
+        dlg.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.background = null
+
+        // живой блюр кадра за стеклом шторки (как под нижней панелью)
+        val ivBlur = view.findViewById<ImageView>(R.id.sheetBlur)
+        val radius = 28f * resources.displayMetrics.density
+        ivBlur.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radius)
+            }
+        }
+        ivBlur.clipToOutline = true
+        if (Build.VERSION.SDK_INT >= 31) {
+            ivBlur.setRenderEffect(RenderEffect.createBlurEffect(26f, 26f, Shader.TileMode.CLAMP))
+        }
+        dlg.window?.attributes = dlg.window?.attributes?.apply { dimAmount = 0.12f }
+        val sheetBlurTask = object : Runnable {
+            override fun run() {
+                if (!dlg.isShowing) return
+                val tv = textureView ?: findTextureView(findViewById<View>(R.id.playerView))
+                textureView = tv
+                if (tv != null && tv.width > 0) {
+                    try {
+                        val bmp = tv.getBitmap(tv.width / 4, tv.height / 4)
+                        if (bmp != null) ivBlur.setImageBitmap(bmp)
+                    } catch (e: Exception) {
+                        // кадр пока недоступен — просто пропускаем
+                    }
+                }
+                blurHandler.postDelayed(this, 700)
+            }
+        }
+        blurHandler.postDelayed(sheetBlurTask, 100)
 
         val tvName = view.findViewById<TextView>(R.id.tvSocketName)
         val sw = view.findViewById<SwitchMaterial>(R.id.swSocket)

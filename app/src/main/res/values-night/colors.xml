@@ -20,4 +20,5 @@
     <color name="glass_panel">#992A2830</color>
     <color name="glass_stroke">#4DFFFFFF</color>
     <color name="glass_divider">#3FFFFFFF</color>
+    <color name="glass_sheet">#662A2830</color>
 </resources>

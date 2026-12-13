@@ -55,14 +55,24 @@
         android:paddingStart="14dp"
         android:paddingEnd="6dp">
 
+        <ru.kotovsk.iptvremote.LedView
+            android:id="@+id/ledStatus"
+            android:layout_width="22dp"
+            android:layout_height="22dp" />
+
         <TextView
             android:id="@+id/tvSocketStatus"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_marginStart="10dp"
             android:maxLines="2"
-            android:text="@string/socket_status_unknown"
+            android:text="@string/air_status"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <View
             android:layout_width="1dp"
